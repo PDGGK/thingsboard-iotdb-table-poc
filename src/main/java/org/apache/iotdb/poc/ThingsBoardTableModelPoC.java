@@ -207,15 +207,16 @@ public class ThingsBoardTableModelPoC {
     }
 
     // ========================================================================
-    // 4. Same-Timestamp Type-Change Invariant
+    // 4. Same-Timestamp Type-Change Problem
     //
     // From the proposal: "If a key's value type changes at the same timestamp
     // (e.g., long_v -> double_v), the old typed column retains its stale value.
     // The DAO layer handles this by clearing all typed columns before writing
-    // the new value, enforcing the 'exactly one non-null typed field per row'
-    // invariant."
+    // the new value."
     //
-    // This demo shows the problem and the clearing strategy.
+    // This demo validates the PROBLEM: IoTDB does NOT clear old columns on
+    // same-timestamp writes. Both long_v and double_v will be non-null,
+    // proving the DAO must handle clearing explicitly.
     // ========================================================================
 
     private static void demonstrateTypeChangeInvariant(ITableSession session)
@@ -241,9 +242,10 @@ public class ThingsBoardTableModelPoC {
         System.out.println("    Write 1: measured_temp = 25 (long_v) at t=" + fixedTimestamp);
 
         // Type changes to double_v at the SAME timestamp.
-        // DAO must clear long_v before writing double_v to maintain the invariant.
-        // In production: UPDATE or delete-then-insert to clear stale columns.
-        // Here we simulate the DAO's clearing strategy:
+        // This write only sets double_v — but IoTDB will NOT clear long_v.
+        // Result: BOTH long_v=25 AND double_v=25.7 will be present.
+        // This proves the DAO must explicitly delete-then-insert to maintain
+        // the "exactly one non-null typed field per row" invariant.
         tablet.reset();
         row = tablet.getRowSize();
         tablet.addTimestamp(row, fixedTimestamp);
@@ -252,7 +254,7 @@ public class ThingsBoardTableModelPoC {
         tablet.addValue("entity_id", row, entityId);
         tablet.addValue("key", row, "measured_temp");
         tablet.addValue("double_v", row, 25.7);
-        // long_v stays null in this Tablet — IoTDB overwrites on same timestamp
+        // long_v is not set in this Tablet — but IoTDB retains the old long_v=25
         session.insert(tablet);
         System.out.println("    Write 2: measured_temp = 25.7 (double_v) at same timestamp");
 
