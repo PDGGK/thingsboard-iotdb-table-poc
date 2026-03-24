@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  iotdb:
+    image: apache/iotdb:2.0.5-standalone
+    container_name: iotdb-2x-poc
+    ports:
+      - "6667:6667"   # RPC port (TableSessionBuilder connects here)
+    environment:
+      - cn_internal_address=iotdb
+      - cn_internal_port=10710
+      - cn_consensus_port=10720
+      - dn_rpc_address=iotdb
+      - dn_rpc_port=6667
+      - dn_internal_address=iotdb
+      - dn_internal_port=10730
+      - dn_mpp_data_exchange_port=10740
+      - dn_schema_region_consensus_port=10750
+      - dn_data_region_consensus_port=10760
+    volumes:
+      - iotdb-data:/iotdb/data
+      - iotdb-logs:/iotdb/logs
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo 'show databases' | /iotdb/sbin/start-cli.sh -h localhost -p 6667 -u root -pw root || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+
+volumes:
+  iotdb-data:
+  iotdb-logs:
