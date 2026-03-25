@@ -5,18 +5,7 @@ services:
     image: apache/iotdb:2.0.5-standalone
     container_name: iotdb-2x-poc
     ports:
-      - "6667:6667"   # RPC port (TableSessionBuilder connects here)
-    environment:
-      - cn_internal_address=iotdb
-      - cn_internal_port=10710
-      - cn_consensus_port=10720
-      - dn_rpc_address=iotdb
-      - dn_rpc_port=6667
-      - dn_internal_address=iotdb
-      - dn_internal_port=10730
-      - dn_mpp_data_exchange_port=10740
-      - dn_schema_region_consensus_port=10750
-      - dn_data_region_consensus_port=10760
+      - "6667:6667"
     volumes:
       - iotdb-data:/iotdb/data
       - iotdb-logs:/iotdb/logs
